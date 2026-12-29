@@ -1,0 +1,21 @@
+{{- /* lookup is empty in helm template and Argo CD */ -}}
+{{- if and .Values.email.to (not (and .Values.email.from .Values.email.server)) }}
+{{- fail "\n\nemail.to is set, so email.from and email.server are needed too (server is host:port, for example smtp.example.com:587).\n" }}
+{{- end }}
+{{- if and .Release.IsInstall (lookup "v1" "Namespace" "" "kube-system") }}
+{{- if .Capabilities.APIVersions.Has "monitoring.coreos.com/v1/Prometheus" }}
+{{- range (lookup "monitoring.coreos.com/v1" "Prometheus" "" "").items }}
+{{- fail (printf "\n\nThis cluster already has a Prometheus: %s in namespace %s. k8s-spiderweb brings its own and the two would get in each other's way, so nothing was installed.\n" .metadata.name .metadata.namespace) }}
+{{- end }}
+{{- end }}
+{{- $disk := .Values.loki.singleBinary.persistence }}
+{{- if and $disk.enabled (not $disk.storageClass) }}
+{{- $default := false }}
+{{- range (lookup "storage.k8s.io/v1" "StorageClass" "" "").items }}
+{{- if eq (dig "annotations" "storageclass.kubernetes.io/is-default-class" "" .metadata) "true" }}{{ $default = true }}{{ end }}
+{{- end }}
+{{- if not $default }}
+{{- fail "\n\nThis cluster has no default StorageClass, so the volumes for metrics and logs would never be created. Name one in the values (README, \"Storage\") or make one the default.\n" }}
+{{- end }}
+{{- end }}
+{{- end }}

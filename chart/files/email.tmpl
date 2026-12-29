@@ -1,0 +1,74 @@
+{{/* @@...@@ is replaced in templates/alertmanager.yaml */}}
+
+{{ define "spiderweb.subject" -}}
+@@PREFIX@@{{ if eq .Status "resolved" }}Solved: {{ template "spiderweb.title" (index .Alerts.Resolved 0) }}{{ if gt (len .Alerts.Resolved) 1 }} ({{ len .Alerts.Resolved }} in all){{ end }}
+{{- else }}Problem: {{ template "spiderweb.title" (index .Alerts.Firing 0) }}{{ if gt (len .Alerts.Firing) 1 }} ({{ len .Alerts.Firing }} in all){{ end }}{{ end }}
+{{- end }}
+
+{{ define "spiderweb.title" -}}
+{{ template "spiderweb.summary" . }}{{ if or .Labels.namespace .Labels.node .Labels.instance }} - {{ template "spiderweb.where" . }}{{ end }}
+{{- end }}
+
+{{ define "spiderweb.summary" -}}
+{{ reReplaceAll "\\.\\s*$" "" (or .Annotations.summary .Annotations.message .Labels.alertname) }}
+{{- end }}
+
+{{/* "... on cluster ." if there is no cluster label */}}
+{{ define "spiderweb.description" -}}
+{{ reReplaceAll "\\s+(on|in the) cluster\\s*\\." "." (or .Annotations.description "") }}
+{{- end }}
+
+{{ define "spiderweb.where" -}}
+{{ if .Labels.namespace }}{{ .Labels.namespace }}{{ if or .Labels.deployment .Labels.statefulset .Labels.daemonset .Labels.job_name (and .Labels.pod (ne .Labels.container "kube-state-metrics")) }}/{{ template "spiderweb.app" . }}{{ end }}
+{{- else }}{{ or .Labels.node .Labels.instance }}{{ end }}
+{{- end }}
+
+{{/* shop-api-5d6db7c975-x2x5n -> shop-api */}}
+{{ define "spiderweb.app" -}}
+{{ if .Labels.deployment }}{{ .Labels.deployment }}
+{{- else if .Labels.statefulset }}{{ .Labels.statefulset }}
+{{- else if .Labels.daemonset }}{{ .Labels.daemonset }}
+{{- else if .Labels.job_name }}{{ reReplaceAll "-[0-9]{8,}$" "" .Labels.job_name }}
+{{- else if and .Labels.pod (ne .Labels.container "kube-state-metrics") }}{{ reReplaceAll "(-[4-9bcdf]{6,10})?-[0-9a-z]{5}$|-[0-9]+$" "" .Labels.pod }}
+{{- else }}All{{ end }}
+{{- end }}
+
+{{/* 30m before the alert until 10m after */}}
+{{ define "spiderweb.window" -}}
+from={{ (.StartsAt.Add -1800000000000).UnixMilli }}&to={{ if eq .Status "resolved" }}{{ (.EndsAt.Add 60000000000).UnixMilli }}{{ else }}{{ (.StartsAt.Add 600000000000).UnixMilli }}{{ end }}
+{{- end }}
+
+{{ define "spiderweb.html" -}}
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>
+<body style="margin:0;padding:16px;background:#f2f2f2;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222">
+{{ range .Alerts.Firing }}{{ template "spiderweb.card" . }}{{ end -}}
+{{ range .Alerts.Resolved }}{{ template "spiderweb.card" . }}{{ end -}}
+<p style="max-width:640px;font-size:12px;color:#777">{{ with "@@HINT@@" }}{{ . }}<br>{{ end }}Sent by k8s-spiderweb. Times are {{ (index .Alerts 0).StartsAt | tz "@@TIMEZONE@@" | date "MST" }}.</p>
+</body></html>
+{{- end }}
+
+{{ define "spiderweb.card" -}}
+<div style="max-width:640px;background:#fff;border-left:6px solid {{ if eq .Status "resolved" }}#2e9e5b{{ else if eq .Labels.severity "critical" }}#d64541{{ else }}#e08e0b{{ end }};padding:12px 16px;margin:0 0 12px">
+<div style="font-size:16px;font-weight:bold">{{ if eq .Status "resolved" }}Solved: {{ end }}{{ template "spiderweb.summary" . }}</div>
+<div style="font-size:14px">{{ if or .Labels.namespace .Labels.node .Labels.instance }}{{ template "spiderweb.where" . }}{{ end }}</div>
+<div style="font-size:12px;color:#777">since {{ .StartsAt | tz "@@TIMEZONE@@" | date "Mon 2 Jan 15:04" }}
+{{- if eq .Status "resolved" }}, solved {{ .EndsAt | tz "@@TIMEZONE@@" | date "Mon 2 Jan 15:04" }}{{ end }}</div>
+{{ with .Annotations.description }}<p style="margin:10px 0 0">{{ template "spiderweb.description" $ }}</p>{{ end }}
+{{ if .Labels.namespace -}}
+<p style="margin:12px 0 0"><a href="@@GRAFANA@@/d/spiderweb-app/one-app?var-namespace={{ .Labels.namespace }}&var-app={{ template "spiderweb.app" . }}&{{ template "spiderweb.window" . }}" style="display:inline-block;background:#2f6fde;color:#fff;text-decoration:none;padding:7px 14px;border-radius:4px">See its logs and metrics at that moment</a></p>
+{{- else -}}
+<p style="margin:12px 0 0"><a href="@@GRAFANA@@/d/spiderweb-home/spiderweb?{{ template "spiderweb.window" . }}" style="display:inline-block;background:#2f6fde;color:#fff;text-decoration:none;padding:7px 14px;border-radius:4px">See the cluster at that moment</a></p>
+{{- end }}
+<div style="margin-top:12px;font-size:12px;color:#777">{{ .Labels.alertname }}, {{ .Labels.severity }}{{ with .Annotations.runbook_url }} &middot; <a href="{{ . }}" style="color:#777">what it means and what to try</a>{{ end }}</div>
+</div>
+{{ end }}
+
+{{ define "spiderweb.text" -}}
+{{ range .Alerts }}{{ if eq .Status "resolved" }}Solved: {{ end }}{{ template "spiderweb.title" . }}
+since {{ .StartsAt | tz "@@TIMEZONE@@" | date "Mon 2 Jan 15:04 MST" }}{{ if eq .Status "resolved" }}, solved {{ .EndsAt | tz "@@TIMEZONE@@" | date "Mon 2 Jan 15:04 MST" }}{{ end }}
+{{ template "spiderweb.description" . }}
+{{ if .Labels.namespace }}@@GRAFANA@@/d/spiderweb-app/one-app?var-namespace={{ .Labels.namespace }}&var-app={{ template "spiderweb.app" . }}&{{ template "spiderweb.window" . }}{{ else }}@@GRAFANA@@/d/spiderweb-home/spiderweb?{{ template "spiderweb.window" . }}{{ end }}
+
+{{ end }}@@HINT@@
+{{- end }}

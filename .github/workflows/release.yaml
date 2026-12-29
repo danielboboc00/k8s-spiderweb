@@ -1,0 +1,35 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  chart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Check version
+        run: |
+          grep -qx "version: ${GITHUB_REF_NAME#v}" chart/Chart.yaml
+      - name: Package
+        run: |
+          helm dependency build chart
+          helm package chart
+      - name: Publish
+        run: |
+          helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          helm push k8s-spiderweb-*.tgz "oci://ghcr.io/$GITHUB_REPOSITORY_OWNER"
+          gh release create "$GITHUB_REF_NAME" k8s-spiderweb-*.tgz --generate-notes

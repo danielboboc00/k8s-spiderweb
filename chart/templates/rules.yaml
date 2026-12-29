@@ -1,0 +1,8 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: spiderweb
+  labels:
+    {{- include "spiderweb.labels" . | nindent 4 }}
+spec:
+  {{- .Files.Get "files/rules.yaml" | nindent 2 }}

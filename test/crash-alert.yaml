@@ -1,0 +1,18 @@
+# KubePodCrashLooping without the 15m wait
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: impatient
+  namespace: shop
+spec:
+  groups:
+    - name: impatient
+      rules:
+        - alert: KubePodCrashLooping
+          expr: max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff", job="kube-state-metrics", namespace="shop"}[5m]) >= 1
+          labels:
+            severity: warning
+          annotations:
+            summary: Pod is crash looping.
+            description: 'Pod {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) is in waiting state (reason: "CrashLoopBackOff") on cluster {{ $labels.cluster }}.'
+            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepodcrashlooping

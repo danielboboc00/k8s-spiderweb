@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "k8s-spiderweb",
+  "type": "object",
+  "properties": {
+    "clusterName": { "type": "string" },
+    "grafanaUrl": { "type": "string", "pattern": "^https?://[^ ]+$" },
+    "timeZone": { "type": "string", "pattern": "^[A-Za-z0-9_+/-]+$" },
+    "heartbeat": { "type": "boolean" },
+    "email": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "to": { "type": "string" },
+        "from": { "type": "string" },
+        "server": { "type": "string", "pattern": "^$|^[^ :/]+:[0-9]+$" },
+        "username": { "type": "string" },
+        "tls": { "type": "boolean" },
+        "verifyTls": { "type": "boolean" }
+      }
+    },
+    "weeklyReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "schedule": { "type": "string", "minLength": 9 },
+        "image": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

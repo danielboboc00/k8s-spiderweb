@@ -1,0 +1,68 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        # images from the kind v0.33.0 release notes
+        include:
+          - name: three nodes, Kubernetes 1.37, Helm 4
+            cluster: kind create cluster --name test --config test/three-nodes.yaml --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+            helm: v4.3.3
+          - name: Kubernetes 1.34, Helm 3
+            cluster: kind create cluster --name test --image kindest/node:v1.34.11@sha256:44e222ee2132dab25ff87301682f89eb82c7880ea3a1bf543bfe9708fd08d67d
+            helm: v3.22.2
+          - name: minikube, Helm 4
+            cluster: minikube start --driver=docker --container-runtime=docker
+            helm: v4.3.3
+          - name: Kubernetes 1.37, Argo CD
+            cluster: kind create cluster --name test --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+            helm: v4.3.3
+            test: test/argocd.sh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ matrix.helm }}
+      - run: helm dependency build chart
+      - name: Create cluster
+        run: ${{ matrix.cluster }}
+      - name: Run tests
+        run: ${{ matrix.test || 'test/run.sh' }}
+      - name: Debug output
+        if: failure()
+        run: |
+          kubectl get pods,pvc,jobs -A -o wide
+          kubectl get events -A --sort-by=.lastTimestamp | tail -60
+          kubectl -n argocd get applications -o yaml 2> /dev/null || true
+          for pod in $(kubectl -n monitoring get pods -o name); do
+            echo "::group::$pod"
+            kubectl -n monitoring logs "$pod" --all-containers --prefix --tail=40
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            out/
+            !out/tls.key
+          retention-days: 14

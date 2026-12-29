@@ -1,0 +1,859 @@
+{
+  "uid": "spiderweb-home",
+  "title": "Spiderweb",
+  "description": "Everything that runs in the cluster, and what needs a look.",
+  "tags": [
+    "spiderweb"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Broken apps",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(spiderweb:workload:ok == 0) or vector(0)",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Alerts now",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(ALERTS{alertstate=\"firing\", severity=~\"warning|critical\"}) or vector(0)",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Restarts",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(kube_pod_container_status_restarts_total[24h])))",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "Of containers, in the last 24 hours."
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Processor",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "avg(instance:node_cpu_utilisation:rate5m{job=\"node-exporter\"})",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.95
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0",
+          "unit": "percentunit",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Memory",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "1 - sum(node_memory_MemAvailable_bytes{job=\"node-exporter\"}) / sum(node_memory_MemTotal_bytes{job=\"node-exporter\"})",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.85
+              },
+              {
+                "color": "red",
+                "value": 0.95
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0",
+          "unit": "percentunit",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Log lines",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(loki_write_sent_entries_total[5m])) * 60",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0",
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "description": "Stored in a minute."
+    },
+    {
+      "id": 7,
+      "type": "nodeGraph",
+      "title": "The web",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 20
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "apps",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (namespace, kind, workload) (spiderweb:workload:ok) or label_replace(label_replace(label_replace(vector(0), \"kind\", \"-\", \"\", \"\"), \"namespace\", \"-\", \"\", \"\"), \"workload\", \"-\", \"\", \"\")",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "hide": true
+        },
+        {
+          "refId": "sites",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "spiderweb:website:app or (max by (namespace, host) (kube_ingress_path{host!=\"\"}) unless on (namespace, host) spiderweb:website:app) or label_replace(label_replace(label_replace(vector(0), \"host\", \"-\", \"\", \"\"), \"namespace\", \"-\", \"\", \"\"), \"workload\", \"-\", \"\", \"\")",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "hide": true
+        },
+        {
+          "refId": "nodes",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "sql",
+          "format": "table",
+          "expression": "WITH points AS (\n  SELECT namespace, workload, '' AS host, kind, __value__ AS ok FROM apps WHERE kind <> '-'\n  UNION ALL\n  SELECT s.namespace, COALESCE(s.workload, ''), s.host, 'website', COALESCE(a.__value__, 2)\n  FROM sites s LEFT JOIN apps a ON a.namespace = s.namespace AND a.workload = s.workload\n  WHERE s.host <> '-'\n),\ntotal AS (\n  SELECT COUNT(*) AS n, COUNT(DISTINCT namespace) AS m, IF(COUNT(*) > 30, COUNT(*) / COUNT(DISTINCT namespace), 2.5) AS gap FROM points\n),\nplaced AS (\n  SELECT *, ROW_NUMBER() OVER (ORDER BY namespace, workload, host) AS i, DENSE_RANK() OVER (ORDER BY namespace) AS k FROM points\n),\nturned AS (\n  SELECT p.*, 2 * PI() * (p.i - 0.5 + t.gap * (p.k - 0.5)) / (t.n + t.gap * t.m) AS angle, t.n > 30 AS many FROM placed p CROSS JOIN total t\n),\nweb AS (\n  SELECT 'cluster' AS id, 'cluster' AS title, CONCAT(SUM(IF(ok = 1 AND host = '', 1, 0)), '/', SUM(IF(host = '', 1, 0))) AS mainstat,\n    IF(MIN(ok) = 0, '#e5484d', '#3fbf77') AS color, 0 AS highlighted, 26 AS noderadius, 0.0 AS fixedx, 0.0 AS fixedy, '' AS namespace, '' AS app\n  FROM turned\n  UNION ALL\n  SELECT CONCAT('ns/', namespace), namespace, CONCAT(SUM(IF(ok = 1 AND host = '', 1, 0)), '/', SUM(IF(host = '', 1, 0))),\n    IF(MIN(ok) = 0, '#e5484d', '#3fbf77'), 0, IF(MAX(many), 14, 18), IF(MAX(many), 165, 125) * SIN(AVG(angle)), IF(MAX(many), -150, -118) * COS(AVG(angle)), namespace, 'All'\n  FROM turned GROUP BY namespace\n  UNION ALL\n  SELECT CONCAT(namespace, '/', workload, '/', kind, '/', host), IF(many AND ok = 1 AND host = '', '', IF(host = '', workload, host)), '',\n    CASE ok WHEN 1 THEN '#3fbf77' WHEN 0 THEN '#e5484d' ELSE '#8e97a6' END, IF(ok = 0 AND host = '', 1, 0), IF(many, 8, 14),\n    (IF(host <> '', 325, IF(MOD(i, 2) = 0, 220, 280)) + IF(many, 15, 0)) * SIN(angle), (IF(host <> '', -312, IF(MOD(i, 2) = 0, -208, -262)) - IF(many, 8, 0)) * COS(angle), namespace, IF(workload = '', 'All', workload)\n  FROM turned\n)\nSELECT * FROM web ORDER BY highlighted, noderadius, id"
+        },
+        {
+          "refId": "edges",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "sql",
+          "format": "table",
+          "expression": "WITH threads AS (\n  SELECT 'cluster' AS source, CONCAT('ns/', namespace) AS target, MIN(__value__) AS ok FROM apps WHERE kind <> '-' GROUP BY namespace\n  UNION ALL\n  SELECT CONCAT('ns/', namespace), CONCAT(namespace, '/', workload, '/', kind, '/'), __value__ FROM apps WHERE kind <> '-'\n  UNION ALL\n  SELECT IF(a.kind IS NULL, CONCAT('ns/', s.namespace), CONCAT(a.namespace, '/', a.workload, '/', a.kind, '/')), CONCAT(s.namespace, '/', COALESCE(s.workload, ''), '/website/', s.host), COALESCE(a.__value__, 1)\n  FROM sites s LEFT JOIN apps a ON a.namespace = s.namespace AND a.workload = s.workload\n  WHERE s.host <> '-'\n)\nSELECT CONCAT(source, ' to ', target) AS id, source, target, IF(ok = 0, '#e5484d', '#6e7683') AS color, IF(ok = 0, 3, 1) AS thickness FROM threads"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "links": []
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "title"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Its logs and metrics",
+                    "url": "/d/spiderweb-app/one-app?var-namespace=${__data.fields.namespace}&var-app=${__data.fields.app}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "zoomMode": "cooperative",
+        "layoutAlgorithm": "force"
+      },
+      "description": "Cluster, namespaces, apps and the websites that lead to them. Green: every pod is ready. Red: something is missing. Click on one to open its logs and metrics.",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "mainstat": "In the circles: apps that are fine / all of them",
+              "color": "Red: pods are missing. Grey: nothing found behind the website"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Alerts now",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (alertname, namespace, severity) (ALERTS{alertstate=\"firing\", severity=~\"warning|critical\"})",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No alert is active",
+          "custom": {
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Alert"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Logs and metrics of ${__data.fields.Namespace}",
+                    "url": "/d/spiderweb-app/one-app?var-namespace=${__data.fields.Namespace}&var-app=All&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Severity"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "indexByName": {
+              "alertname": 0,
+              "namespace": 1,
+              "severity": 2
+            },
+            "renameByName": {
+              "alertname": "Alert",
+              "namespace": "Namespace",
+              "severity": "Severity"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Log lines that mention an error",
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 8,
+        "h": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "topk(10, sum by (namespace, workload) (increase(spiderweb_log_errors_total[$__range])) >= 1)",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "None in this time",
+          "custom": {
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "App"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Its logs and metrics",
+                    "url": "/d/spiderweb-app/one-app?var-namespace=${__data.fields.Namespace}&var-app=${__data.fields.App}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lines"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "description": "Lines with the words error, exception, fatal or panic in the chosen time, the ten apps with the most. Click on one to read them.",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "namespace": 0,
+              "workload": 1,
+              "Value": 2
+            },
+            "renameByName": {
+              "namespace": "Namespace",
+              "workload": "App",
+              "Value": "Lines"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Lines",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Processor by node",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (instance:node_cpu_utilisation:rate5m{job=\"node-exporter\"}) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{job=\"node-exporter\"})",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{nodename}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Memory by node",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (instance:node_memory_utilisation:ratio{job=\"node-exporter\"}) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{job=\"node-exporter\"})",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{nodename}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}

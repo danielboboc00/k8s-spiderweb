@@ -1,0 +1,15 @@
+clusterName: test
+email:
+  to: you@example.com
+  from: alerts@example.com
+  server: mailbox.mailbox.svc:587
+  username: alerts@example.com
+  # self-signed
+  verifyTls: false
+heartbeat: true
+loki:
+  loki:
+    ingester:
+      wal:
+        # CI disks are often over 90% full
+        disk_full_threshold: 0

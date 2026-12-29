@@ -1,0 +1,55 @@
+groups:
+  - name: spiderweb.workloads
+    rules:
+      # 1 = all pods ready, 0 = some missing
+      - record: spiderweb:workload:ok
+        labels:
+          kind: Deployment
+        expr: |-
+          max by (namespace, workload) (label_replace(
+            (kube_deployment_status_replicas_available{job="kube-state-metrics"} >= bool kube_deployment_spec_replicas{job="kube-state-metrics"})
+              and kube_deployment_spec_replicas{job="kube-state-metrics"} > 0,
+            "workload", "$1", "deployment", "(.+)"))
+      - record: spiderweb:workload:ok
+        labels:
+          kind: StatefulSet
+        expr: |-
+          max by (namespace, workload) (label_replace(
+            (kube_statefulset_status_replicas_ready{job="kube-state-metrics"} >= bool kube_statefulset_replicas{job="kube-state-metrics"})
+              and kube_statefulset_replicas{job="kube-state-metrics"} > 0,
+            "workload", "$1", "statefulset", "(.+)"))
+      - record: spiderweb:workload:ok
+        labels:
+          kind: DaemonSet
+        expr: |-
+          max by (namespace, workload) (label_replace(
+            (kube_daemonset_status_number_available{job="kube-state-metrics"} >= bool kube_daemonset_status_desired_number_scheduled{job="kube-state-metrics"})
+              and kube_daemonset_status_desired_number_scheduled{job="kube-state-metrics"} > 0,
+            "workload", "$1", "daemonset", "(.+)"))
+  - name: spiderweb.websites
+    rules:
+      # ingress -> service -> endpointslice -> pod -> workload
+      - record: spiderweb:website:app
+        expr: |-
+          max by (namespace, host, workload) (
+            max by (namespace, service_name, host) (kube_ingress_path{job="kube-state-metrics", host!=""})
+            * on (namespace, service_name) group_left (workload)
+            topk by (namespace, service_name) (1, max by (namespace, service_name, workload) (
+              label_replace(kube_endpointslice_endpoints{job="kube-state-metrics", targetref_kind="Pod"}, "service_name", "$1", "endpointslice", "(.+)-[^-]+")
+              * on (namespace, targetref_name) group_left (workload)
+              label_replace(max by (namespace, pod, workload) (namespace_workload_pod:kube_pod_owner:relabel), "targetref_name", "$1", "pod", "(.+)")
+            ))
+          )
+  - name: spiderweb.self
+    rules:
+      - alert: LogsNotArriving
+        expr: |-
+          (sum(increase(loki_source_file_read_lines_total[10m])) > 0 and sum(increase(loki_write_sent_entries_total[10m])) == 0)
+          or sum(loki_source_file_files_active_total) == 0
+          or absent(loki_source_file_files_active_total)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: No logs are arriving
+          description: Nothing that the apps wrote in the last 20 minutes has been stored, so it cannot be found in Grafana later. Two things to look at are the pods spiderweb-alloy (one per node, they read the lines) and spiderweb-loki, and the volume of Loki, which refuses new lines when it is 90% full.

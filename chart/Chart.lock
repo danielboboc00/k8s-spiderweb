@@ -1,0 +1,12 @@
+dependencies:
+- name: kube-prometheus-stack
+  repository: oci://ghcr.io/prometheus-community/charts
+  version: 96.11.1
+- name: loki
+  repository: oci://ghcr.io/grafana-community/helm-charts
+  version: 22.6.0
+- name: alloy
+  repository: oci://ghcr.io/grafana/helm-charts
+  version: 1.17.0
+digest: sha256:49db251de78c53ef877bff0932b9d67b23283cc8084de25bc49d65de297bbfef
+generated: "2026-12-29T08:24:20.458596001+02:00"

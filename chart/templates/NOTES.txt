@@ -1,0 +1,30 @@
+The web is up in a few minutes. Watch it with:
+
+  kubectl -n {{ .Release.Namespace }} get pods
+
+{{ if hasPrefix "http://localhost" .Values.grafanaUrl -}}
+Open Grafana at http://localhost:3000 (user admin) after:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/spiderweb-grafana 3000:80
+{{- else -}}
+Open Grafana at {{ .Values.grafanaUrl }} (user admin).
+{{- end }}
+
+Its password:
+
+  kubectl -n {{ .Release.Namespace }} get secret spiderweb-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
+{{ if .Values.email.to }}
+Alerts go to {{ .Values.email.to }}.
+{{- if .Values.email.username }} The password of {{ .Values.email.username }} is read from the Secret "spiderweb":
+
+  kubectl -n {{ .Release.Namespace }} create secret generic spiderweb --from-literal=smtp-password='...'
+{{- end }}
+{{- if .Values.weeklyReport.enabled }}
+
+The weekly report comes by itself ({{ .Values.weeklyReport.schedule }}, {{ .Values.timeZone }}). To get one now:
+
+  kubectl -n {{ .Release.Namespace }} create job --from=cronjob/spiderweb-weekly-report report-now
+{{- end }}
+{{- else }}
+Nobody is told about problems yet: fill in `email` in the values to get them by mail.
+{{- end }}

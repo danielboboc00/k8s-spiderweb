@@ -1,0 +1,95 @@
+{{- if and .Values.weeklyReport.enabled .Values.email.to }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spiderweb-weekly-report
+  labels:
+    {{- include "spiderweb.labels" . | nindent 4 }}
+data:
+  weekly_report.py: |
+    {{- .Files.Get "files/weekly_report.py" | nindent 4 }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: spiderweb-weekly-report
+  labels:
+    {{- include "spiderweb.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.weeklyReport.schedule | quote }}
+  timeZone: {{ .Values.timeZone | quote }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 21600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      # the script has its own retries
+      backoffLimit: 0
+      activeDeadlineSeconds: 1200
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            {{- include "spiderweb.labels" . | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: weekly-report
+              image: {{ .Values.weeklyReport.image }}
+              command: ["python3", "-B", "-u", "/app/weekly_report.py"]
+              env:
+                - name: PROMETHEUS
+                  value: http://{{ index .Values "kube-prometheus-stack" "fullnameOverride" }}-prometheus:9090
+                - name: GRAFANA
+                  value: {{ trimSuffix "/" .Values.grafanaUrl | quote }}
+                - name: SUBJECT_PREFIX
+                  value: {{ include "spiderweb.prefix" . | quote }}
+                - name: TZ
+                  value: {{ .Values.timeZone | quote }}
+                - name: MAIL_TO
+                  value: {{ .Values.email.to | quote }}
+                - name: MAIL_FROM
+                  value: {{ .Values.email.from | quote }}
+                - name: MAIL_SERVER
+                  value: {{ .Values.email.server | quote }}
+                - name: MAIL_USERNAME
+                  value: {{ .Values.email.username | quote }}
+                - name: MAIL_TLS
+                  value: {{ .Values.email.tls | ternary (.Values.email.verifyTls | ternary "yes" "unverified") "no" | quote }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: app
+                  mountPath: /app
+                  readOnly: true
+                - name: secret
+                  mountPath: /secret
+                  readOnly: true
+          volumes:
+            - name: app
+              configMap:
+                name: spiderweb-weekly-report
+            - name: secret
+              secret:
+                secretName: spiderweb
+                optional: true
+                defaultMode: 0440
+{{- end }}

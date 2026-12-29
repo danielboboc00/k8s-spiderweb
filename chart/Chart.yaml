@@ -1,0 +1,30 @@
+apiVersion: v2
+name: k8s-spiderweb
+description: >-
+  Metrics, logs and alerts for a Kubernetes cluster in one install, already wired together:
+  Prometheus, Grafana, Loki, Alloy and Alertmanager, with alert emails that open the logs of
+  that moment and a weekly report.
+type: application
+version: 0.1.1
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/danielboboc00/k8s-spiderweb
+icon: https://raw.githubusercontent.com/danielboboc00/k8s-spiderweb/main/docs/icon.svg
+sources:
+  - https://github.com/danielboboc00/k8s-spiderweb
+keywords: [monitoring, observability, prometheus, grafana, loki, alloy, alertmanager, logs, alerts]
+maintainers:
+  - name: Daniel Boboc
+    url: https://github.com/danielboboc00
+annotations:
+  artifacthub.io/license: MIT
+  artifacthub.io/category: monitoring-logging
+dependencies:
+  - name: kube-prometheus-stack
+    version: 96.11.1
+    repository: oci://ghcr.io/prometheus-community/charts
+  - name: loki
+    version: 22.6.0
+    repository: oci://ghcr.io/grafana-community/helm-charts
+  - name: alloy
+    version: 1.17.0
+    repository: oci://ghcr.io/grafana/helm-charts

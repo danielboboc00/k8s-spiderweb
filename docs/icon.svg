@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="k8s-spiderweb">
+<rect width="256" height="256" rx="48" fill="#181b1f"/>
+<path d="M128 128L170.9 24.5M128 128L220.4 89.7M128 128L231.5 170.9M128 128L170.9 231.5M128 128L85.1 231.5M128 128L35.6 166.3M128 128L24.5 85.1M128 128L85.1 24.5M141 96.6Q145.8 110.2 159.4 115Q153.2 128 159.4 141Q145.8 145.8 141 159.4Q128 153.2 115 159.4Q110.2 145.8 96.6 141Q102.8 128 96.6 115Q110.2 110.2 115 96.6Q128 102.8 141 96.6M153.3 67Q162.5 93.5 189 102.7Q176.8 128 189 153.3Q162.5 162.5 153.3 189Q128 176.8 102.7 189Q93.5 162.5 67 153.3Q79.2 128 67 102.7Q93.5 93.5 102.7 67Q128 79.2 153.3 67M166.3 35.6Q180.3 75.7 220.4 89.7Q202 128 220.4 166.3Q180.3 180.3 166.3 220.4Q128 202 89.7 220.4Q75.7 180.3 35.6 166.3Q54 128 35.6 89.7Q75.7 75.7 89.7 35.6Q128 54 166.3 35.6" fill="none" stroke="#8e97a6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="128" cy="128" r="13" fill="#3fbf77" stroke="#181b1f" stroke-width="5"/>
+<circle cx="159.4" cy="141" r="8" fill="#3fbf77" stroke="#181b1f" stroke-width="5"/>
+<circle cx="153.3" cy="67" r="10" fill="#3fbf77" stroke="#181b1f" stroke-width="5"/>
+<circle cx="153.3" cy="189" r="10" fill="#3fbf77" stroke="#181b1f" stroke-width="5"/>
+<circle cx="35.6" cy="166.3" r="11" fill="#3fbf77" stroke="#181b1f" stroke-width="5"/>
+<circle cx="67" cy="102.7" r="12" fill="#e5484d" stroke="#181b1f" stroke-width="5"/>
+<circle cx="220.4" cy="89.7" r="11" fill="#3fbf77" stroke="#181b1f" stroke-width="5"/>
+</svg>

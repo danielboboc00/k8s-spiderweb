@@ -1,0 +1,264 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: busybox:1.38.0
+          command: [sh, -c, 'mkdir -p /www; echo hello > /www/index.html; httpd -p 8080 -h /www; n=0; while true; do n=$((n+1)); echo "GET /products/$((n % 40)) 200 $((n % 9 + 3))ms"; sleep 2; done']
+          readinessProbe:
+            httpGet: {path: /, port: 8080}
+          resources:
+            limits: {memory: 32Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: shop
+spec:
+  selector: {app: web}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  namespace: shop
+spec:
+  rules:
+    - host: shop.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: web, port: {number: 80}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cart
+  namespace: shop
+spec:
+  selector:
+    matchLabels: {app: cart}
+  template:
+    metadata:
+      labels: {app: cart}
+    spec:
+      containers:
+        - name: cart
+          image: busybox:1.38.0
+          command: [sh, -c, 'n=0; while true; do n=$((n+1)); echo "cart $((n * 37 % 900 + 100)): added product $((n % 40))"; [ $((n % 15)) = 0 ] && echo "error: payment service did not answer, trying again"; sleep 3; done']
+          resources:
+            limits: {memory: 32Mi}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+  namespace: shop
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      containers:
+        - name: db
+          image: busybox:1.38.0
+          command: [sh, -c, 'while true; do echo "checkpoint complete"; sleep 20; done']
+          resources:
+            limits: {memory: 32Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments
+  namespace: shop
+spec:
+  selector:
+    matchLabels: {app: payments}
+  template:
+    metadata:
+      labels: {app: payments}
+    spec:
+      containers:
+        - name: payments
+          image: busybox:1.38.0
+          command: [sh, -c, 'echo "starting payments 2.4.1"; for n in 1 2 3 4 5 6; do echo "connecting to db-replica:5432, try $n of 6"; sleep 5; done; echo "fatal: the database does not answer"; exit 1']
+          readinessProbe:
+            exec: {command: [test, -f, /tmp/connected]}
+          resources:
+            limits: {memory: 32Mi}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup
+  namespace: shop
+spec:
+  schedule: "* * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: cleanup
+              image: busybox:1.38.0
+              command: [sh, -c, 'echo "removed 3 old carts"']
+              resources:
+                limits: {memory: 32Mi}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: blog
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blog
+  namespace: blog
+spec:
+  selector:
+    matchLabels: {app: blog}
+  template:
+    metadata:
+      labels: {app: blog}
+    spec:
+      containers:
+        - name: blog
+          image: busybox:1.38.0
+          command: [sh, -c, 'n=0; while true; do n=$((n+1)); echo "GET /posts/$((n % 12)) 200"; sleep 5; done']
+          resources:
+            limits: {memory: 32Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blog
+  namespace: blog
+spec:
+  selector: {app: blog}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: blog
+  namespace: blog
+spec:
+  rules:
+    - host: blog.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: blog, port: {number: 80}}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mailbox
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailbox
+  namespace: mailbox
+spec:
+  selector:
+    matchLabels: {app: mailbox}
+  template:
+    metadata:
+      labels: {app: mailbox}
+    spec:
+      containers:
+        - name: mailpit
+          image: axllent/mailpit:v1.35.1
+          env:
+            - {name: MP_SMTP_TLS_CERT, value: /tls/tls.crt}
+            - {name: MP_SMTP_TLS_KEY, value: /tls/tls.key}
+            - {name: MP_SMTP_REQUIRE_STARTTLS, value: "true"}
+            - {name: MP_SMTP_AUTH, value: "alerts@example.com:password-of-the-test"}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8025}
+          resources:
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: tls, mountPath: /tls, readOnly: true}
+      volumes:
+        - name: tls
+          secret: {secretName: mailbox-tls}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailbox
+  namespace: mailbox
+spec:
+  selector: {app: mailbox}
+  ports:
+    - {name: smtp, port: 587, targetPort: 1025}
+    - {name: http, port: 8025}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: heartbeat
+  namespace: mailbox
+spec:
+  selector:
+    matchLabels: {app: heartbeat}
+  template:
+    metadata:
+      labels: {app: heartbeat}
+    spec:
+      containers:
+        - name: heartbeat
+          image: busybox:1.38.0
+          command:
+            - sh
+            - -c
+            - |
+              mkdir -p /www/cgi-bin
+              cat > /www/cgi-bin/heartbeat <<'END'
+              #!/bin/sh
+              echo "$REQUEST_METHOD: still alive" > /proc/1/fd/1
+              printf 'Content-Type: text/plain\r\n\r\nthank you\n'
+              END
+              chmod +x /www/cgi-bin/heartbeat
+              exec httpd -f -p 8080 -h /www
+          readinessProbe:
+            tcpSocket: {port: 8080}
+          resources:
+            limits: {memory: 32Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: heartbeat
+  namespace: mailbox
+spec:
+  selector: {app: heartbeat}
+  ports: [{port: 8080}]
